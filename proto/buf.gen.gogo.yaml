@@ -13,6 +13,7 @@ plugins:
       - Mcosmos/orm/v1/orm.proto=cosmossdk.io/orm
   - name: grpc-gateway
     out: .
+    path: bin/protoc-gen-grpc-gateway
     opt:
       - logtostderr=true
-      # - allow_colon_final_segments=true
+      - allow_colon_final_segments=true
