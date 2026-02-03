@@ -3,6 +3,8 @@ package testchain.faucet.module;
 
 import "cosmos/app/v1alpha1/module.proto";
 
+option go_package = "testchain/x/faucet/module;faucet";
+
 // Module is the config object for the module.
 message Module {
   option (cosmos.app.v1alpha1.module) = {
