@@ -9,21 +9,18 @@ import (
 var _ paramtypes.ParamSet = (*Params)(nil)
 
 var (
-	KeyMaxPerAddress = []byte("MaxPerAddress")
-	// TODO: Determine the default value
-	DefaultMaxPerAddress uint64 = 0
+	KeyMaxPerAddress            = []byte("MaxPerAddress")
+	DefaultMaxPerAddress uint64 = 10_000_000
 )
 
 var (
-	KeyMaxPerRequest = []byte("MaxPerRequest")
-	// TODO: Determine the default value
-	DefaultMaxPerRequest uint64 = 0
+	KeyMaxPerRequest            = []byte("MaxPerRequest")
+	DefaultMaxPerRequest uint64 = 1_000_000
 )
 
 var (
-	KeyRunning = []byte("Running")
-	// TODO: Determine the default value
-	DefaultRunning bool = false
+	KeyRunning          = []byte("Running")
+	DefaultRunning bool = true
 )
 
 // ParamKeyTable the param key table for launch module
@@ -76,6 +73,10 @@ func (p Params) Validate() error {
 		return err
 	}
 
+	if p.MaxPerRequest > p.MaxPerAddress {
+		return fmt.Errorf("max per request cannot exceed max per address")
+	}
+
 	return nil
 }
 
@@ -86,8 +87,9 @@ func validateMaxPerAddress(v interface{}) error {
 		return fmt.Errorf("invalid parameter type: %T", v)
 	}
 
-	// TODO implement validation
-	_ = maxPerAddress
+	if maxPerAddress == 0 {
+		return fmt.Errorf("max per address must be positive")
+	}
 
 	return nil
 }
@@ -99,8 +101,9 @@ func validateMaxPerRequest(v interface{}) error {
 		return fmt.Errorf("invalid parameter type: %T", v)
 	}
 
-	// TODO implement validation
-	_ = maxPerRequest
+	if maxPerRequest == 0 {
+		return fmt.Errorf("max per request must be positive")
+	}
 
 	return nil
 }
@@ -112,7 +115,6 @@ func validateRunning(v interface{}) error {
 		return fmt.Errorf("invalid parameter type: %T", v)
 	}
 
-	// TODO implement validation
 	_ = running
 
 	return nil

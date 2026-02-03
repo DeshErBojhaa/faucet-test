@@ -19,12 +19,23 @@ func TestMsgRequest_ValidateBasic(t *testing.T) {
 			name: "invalid address",
 			msg: MsgRequest{
 				Creator: "invalid_address",
+				Amount:  1,
 			},
 			err: sdkerrors.ErrInvalidAddress,
-		}, {
+		},
+		{
+			name: "zero amount",
+			msg: MsgRequest{
+				Creator: sample.AccAddress(),
+				Amount:  0,
+			},
+			err: ErrInvalidAmount,
+		},
+		{
 			name: "valid address",
 			msg: MsgRequest{
 				Creator: sample.AccAddress(),
+				Amount:  1,
 			},
 		},
 	}

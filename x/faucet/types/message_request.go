@@ -20,5 +20,8 @@ func (msg *MsgRequest) ValidateBasic() error {
 	if err != nil {
 		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid creator address (%s)", err)
 	}
+	if msg.Amount == 0 {
+		return errorsmod.Wrap(ErrInvalidAmount, "amount must be positive")
+	}
 	return nil
 }

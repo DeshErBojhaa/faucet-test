@@ -4,8 +4,16 @@ package testchain.faucet;
 import "amino/amino.proto";
 import "gogoproto/gogo.proto";
 import "testchain/faucet/params.proto";
+import "testchain/faucet/query.proto";
 
 option go_package = "testchain/x/faucet/types";
+
+// AddressRequests stores all faucet requests for a single address.
+message AddressRequests {
+  string address = 1;
+  repeated FaucetRequest requests = 2 [(gogoproto.nullable) = false];
+  uint64 total = 3;
+}
 
 // GenesisState defines the faucet module's genesis state.
 message GenesisState {
@@ -14,4 +22,6 @@ message GenesisState {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+  // address_requests contains all faucet request history per address.
+  repeated AddressRequests address_requests = 2 [(gogoproto.nullable) = false];
 }

@@ -35,9 +35,20 @@ message QueryParamsResponse {
   Params params = 1 [(gogoproto.nullable) = false, (amino.dont_omitempty) = true];
 }
 
+// FaucetRequest represents a single faucet request made by an address.
+message FaucetRequest {
+  uint64 amount = 1;
+  int64 height = 2;
+}
+
 message QueryByAddressRequest {
   string address = 1;
 }
 
-message QueryByAddressResponse {}
+message QueryByAddressResponse {
+  // requests contains all faucet requests made by the address.
+  repeated FaucetRequest requests = 1 [(gogoproto.nullable) = false];
+  // total is the total amount requested by this address.
+  uint64 total = 2;
+}
 

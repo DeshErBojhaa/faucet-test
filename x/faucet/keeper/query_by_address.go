@@ -17,8 +17,16 @@ func (k Keeper) ByAddress(goCtx context.Context, req *types.QueryByAddressReques
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// TODO: Process the query
-	_ = ctx
+	address, err := sdk.AccAddressFromBech32(req.Address)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid address")
+	}
 
-	return &types.QueryByAddressResponse{}, nil
+	requests := k.GetAddressRequests(ctx, address)
+	total := k.GetAddressTotal(ctx, address)
+
+	return &types.QueryByAddressResponse{
+		Requests: requests,
+		Total:    total,
+	}, nil
 }
