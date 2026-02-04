@@ -3,7 +3,6 @@ package keeper_test
 import (
 	"testing"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "testchain/testutil/keeper"
@@ -34,7 +33,11 @@ func TestQueryByAddress(t *testing.T) {
 	t.Run("with requests", func(t *testing.T) {
 		creator := sample.AccAddress()
 
-		amounts := []uint64{100_000, 200_000, 150_000}
+		amounts := []uint64{
+			types.DefaultMinPerRequest,
+			types.DefaultMinPerRequest + 50_000,
+			types.DefaultMinPerRequest + 100_000,
+		}
 		var expectedTotal uint64
 		for _, amount := range amounts {
 			msg := &types.MsgRequest{
@@ -77,14 +80,14 @@ func TestQueryByAddress(t *testing.T) {
 
 		msg := &types.MsgRequest{
 			Creator: creator1,
-			Amount:  100_000,
+			Amount:  types.DefaultMinPerRequest + 50_000,
 		}
 		_, err := ms.Request(ctx, msg)
 		require.NoError(t, err)
 
 		msg = &types.MsgRequest{
 			Creator: creator2,
-			Amount:  500_000,
+			Amount:  types.DefaultMinPerRequest,
 		}
 		_, err = ms.Request(ctx, msg)
 		require.NoError(t, err)
@@ -92,12 +95,12 @@ func TestQueryByAddress(t *testing.T) {
 		resp1, err := k.ByAddress(ctx, &types.QueryByAddressRequest{Address: creator1})
 		require.NoError(t, err)
 		require.Len(t, resp1.Requests, 1)
-		require.Equal(t, uint64(100_000), resp1.Total)
+		require.Equal(t, types.DefaultMinPerRequest+50_000, resp1.Total)
 
 		resp2, err := k.ByAddress(ctx, &types.QueryByAddressRequest{Address: creator2})
 		require.NoError(t, err)
 		require.Len(t, resp2.Requests, 1)
-		require.Equal(t, uint64(500_000), resp2.Total)
+		require.Equal(t, types.DefaultMinPerRequest, resp2.Total)
 	})
 }
 
@@ -114,9 +117,9 @@ func TestQueryByAddressHeight(t *testing.T) {
 	ctx = ctx.WithBlockHeight(100)
 	msg := &types.MsgRequest{
 		Creator: creator,
-		Amount:  100_000,
+		Amount:  types.DefaultMinPerRequest,
 	}
-	_, err := ms.Request(sdk.WrapSDKContext(ctx), msg)
+	_, err := ms.Request(ctx, msg)
 	require.NoError(t, err)
 
 	resp, err := k.ByAddress(ctx, &types.QueryByAddressRequest{Address: creator})

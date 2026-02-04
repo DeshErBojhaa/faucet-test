@@ -38,7 +38,7 @@ func TestMsgRequest(t *testing.T) {
 	t.Run("successful request", func(t *testing.T) {
 		msg := &types.MsgRequest{
 			Creator: creator,
-			Amount:  100_000,
+			Amount:  types.DefaultMinPerRequest,
 		}
 		resp, err := ms.Request(ctx, msg)
 		require.NoError(t, err)
@@ -46,19 +46,19 @@ func TestMsgRequest(t *testing.T) {
 
 		// Verify state was updated
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
-		require.Equal(t, uint64(100_000), total)
+		require.Equal(t, types.DefaultMinPerRequest, total)
 
 		// Verify request was recorded
 		requests := k.GetAddressRequests(ctx, mustAccAddr(creator))
 		require.Len(t, requests, 1)
-		require.Equal(t, uint64(100_000), requests[0].Amount)
+		require.Equal(t, types.DefaultMinPerRequest, requests[0].Amount)
 	})
 
 	// Test 2: Second request adds to total
 	t.Run("second request adds to total", func(t *testing.T) {
 		msg := &types.MsgRequest{
 			Creator: creator,
-			Amount:  200_000,
+			Amount:  types.DefaultMinPerRequest + 100_000,
 		}
 		resp, err := ms.Request(ctx, msg)
 		require.NoError(t, err)
@@ -66,7 +66,7 @@ func TestMsgRequest(t *testing.T) {
 
 		// Verify total was updated
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
-		require.Equal(t, uint64(300_000), total)
+		require.Equal(t, types.DefaultMinPerRequest+(types.DefaultMinPerRequest+100_000), total)
 
 		// Verify both requests are recorded
 		requests := k.GetAddressRequests(ctx, mustAccAddr(creator))
@@ -123,7 +123,7 @@ func TestMsgRequest(t *testing.T) {
 		newCreator := sample.AccAddress()
 		msg := &types.MsgRequest{
 			Creator: newCreator,
-			Amount:  100,
+			Amount:  types.DefaultMinPerRequest,
 		}
 		_, err := ms.Request(ctx, msg)
 		require.Error(t, err)
@@ -145,11 +145,22 @@ func TestMsgRequest(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	// Test 7: Invalid address
+	// Test 7: Amount below min per request
+	t.Run("below min per request", func(t *testing.T) {
+		newCreator := sample.AccAddress()
+		msg := &types.MsgRequest{
+			Creator: newCreator,
+			Amount:  types.DefaultMinPerRequest - 1,
+		}
+		_, err := ms.Request(ctx, msg)
+		require.ErrorIs(t, err, types.ErrMinPerRequest)
+	})
+
+	// Test 8: Invalid address
 	t.Run("invalid address", func(t *testing.T) {
 		msg := &types.MsgRequest{
 			Creator: "invalid",
-			Amount:  100,
+			Amount:  types.DefaultMinPerRequest,
 		}
 		_, err := ms.Request(ctx, msg)
 		require.Error(t, err)
@@ -170,7 +181,7 @@ func TestMsgRequestNewAddress(t *testing.T) {
 		creator := sample.AccAddress()
 		msg := &types.MsgRequest{
 			Creator: creator,
-			Amount:  100_000,
+			Amount:  types.DefaultMinPerRequest,
 		}
 		resp, err := ms.Request(ctx, msg)
 		require.NoError(t, err)
@@ -178,6 +189,6 @@ func TestMsgRequestNewAddress(t *testing.T) {
 
 		// Each address should have its own total
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
-		require.Equal(t, uint64(100_000), total)
+		require.Equal(t, types.DefaultMinPerRequest, total)
 	}
 }

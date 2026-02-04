@@ -14,4 +14,5 @@ var (
 	ErrMaxPerRequest     = sdkerrors.Register(ModuleName, 1103, "amount exceeds max per request")
 	ErrMaxPerAddress     = sdkerrors.Register(ModuleName, 1104, "amount would exceed max per address")
 	ErrInsufficientFunds = sdkerrors.Register(ModuleName, 1105, "insufficient funds in faucet")
+	ErrMinPerRequest     = sdkerrors.Register(ModuleName, 1106, "amount below min per request")
 )

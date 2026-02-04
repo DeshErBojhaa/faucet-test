@@ -33,6 +33,11 @@ func (k msgServer) Request(goCtx context.Context, msg *types.MsgRequest) (*types
 		return nil, err
 	}
 
+	// Validate amount against min per request
+	if msg.Amount < types.DefaultMinPerRequest {
+		return nil, errorsmod.Wrapf(types.ErrMinPerRequest, "requested %d, min per request %d", msg.Amount, types.DefaultMinPerRequest)
+	}
+
 	// Validate amount against maxPerRequest
 	if msg.Amount > params.MaxPerRequest {
 		return nil, errorsmod.Wrapf(types.ErrMaxPerRequest, "requested %d, max per request %d", msg.Amount, params.MaxPerRequest)

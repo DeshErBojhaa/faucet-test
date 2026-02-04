@@ -19,6 +19,10 @@ var (
 )
 
 var (
+	DefaultMinPerRequest uint64 = 500_000 // 0.5stake
+)
+
+var (
 	KeyRunning          = []byte("Running")
 	DefaultRunning bool = true
 )
