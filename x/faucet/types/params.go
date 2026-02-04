@@ -10,12 +10,12 @@ var _ paramtypes.ParamSet = (*Params)(nil)
 
 var (
 	KeyMaxPerAddress            = []byte("MaxPerAddress")
-	DefaultMaxPerAddress uint64 = 10_000_000
+	DefaultMaxPerAddress uint64 = 10_000_000 // 10stake
 )
 
 var (
 	KeyMaxPerRequest            = []byte("MaxPerRequest")
-	DefaultMaxPerRequest uint64 = 1_000_000
+	DefaultMaxPerRequest uint64 = 1_000_000 // 1stake
 )
 
 var (
