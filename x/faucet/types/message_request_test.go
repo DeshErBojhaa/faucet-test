@@ -29,13 +29,13 @@ func TestMsgRequest_ValidateBasic(t *testing.T) {
 				Creator: sample.AccAddress(),
 				Amount:  0,
 			},
-			err: ErrInvalidAmount,
+			err: ErrMinPerRequest,
 		},
 		{
 			name: "valid address",
 			msg: MsgRequest{
 				Creator: sample.AccAddress(),
-				Amount:  1,
+				Amount:  DefaultMinPerRequest,
 			},
 		},
 	}

@@ -6,9 +6,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	keepertest "testchain/testutil/keeper"
 	"testchain/testutil/sample"
-	"testchain/x/faucet/keeper"
 	"testchain/x/faucet/types"
 )
 
@@ -22,49 +20,37 @@ func mustAccAddr(addr string) sdk.AccAddress {
 }
 
 func TestMsgRequest(t *testing.T) {
-	k, ctx := keepertest.FaucetKeeper(t)
-	ms := keeper.NewMsgServerImpl(k)
-
-	// Setup: ensure params are set with faucet running
-	params := types.DefaultParams()
-	params.Running = true
-	params.MaxPerRequest = 1_000_000
-	params.MaxPerAddress = 10_000_000
-	require.NoError(t, k.SetParams(ctx, params))
+	k, ms, ctx := setupMsgServer(t)
+	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 
 	creator := sample.AccAddress()
 
-	// Test 1: Successful request
-	t.Run("successful request", func(t *testing.T) {
-		msg := &types.MsgRequest{
+	// Test 1: success
+	t.Run("success", func(t *testing.T) {
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: creator,
 			Amount:  types.DefaultMinPerRequest,
-		}
-		resp, err := ms.Request(ctx, msg)
+		})
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 
-		// Verify state was updated
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
 		require.Equal(t, types.DefaultMinPerRequest, total)
 
-		// Verify request was recorded
 		requests := k.GetAddressRequests(ctx, mustAccAddr(creator))
 		require.Len(t, requests, 1)
 		require.Equal(t, types.DefaultMinPerRequest, requests[0].Amount)
 	})
 
 	// Test 2: Second request adds to total
-	t.Run("second request adds to total", func(t *testing.T) {
-		msg := &types.MsgRequest{
+	t.Run("increment ok", func(t *testing.T) {
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: creator,
 			Amount:  types.DefaultMinPerRequest + 100_000,
-		}
-		resp, err := ms.Request(ctx, msg)
+		})
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 
-		// Verify total was updated
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
 		require.Equal(t, types.DefaultMinPerRequest+(types.DefaultMinPerRequest+100_000), total)
 
@@ -75,41 +61,41 @@ func TestMsgRequest(t *testing.T) {
 
 	// Test 3: Request exceeds maxPerRequest
 	t.Run("exceeds max per request", func(t *testing.T) {
-		msg := &types.MsgRequest{
+		_, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: creator,
 			Amount:  2_000_000, // More than maxPerRequest (1_000_000)
-		}
-		_, err := ms.Request(ctx, msg)
+		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "max per request")
+		require.ErrorIs(t, err, types.ErrMaxPerRequest)
 	})
 
 	// Test 4: Request would exceed maxPerAddress
 	t.Run("exceeds max per address", func(t *testing.T) {
-		msg := &types.MsgRequest{
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: creator,
-			Amount:  1_000_000, // This would make total 1_300_000, still under 10_000_000
-		}
-		resp, err := ms.Request(ctx, msg)
+			Amount:  1_000_000, // total 1_300_000, still under 10_000_000
+		})
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 
 		// Now request more to exceed limit
-		msg = &types.MsgRequest{
+		msg := &types.MsgRequest{
 			Creator: creator,
 			Amount:  1_000_000, // Total would be 2_300_000
 		}
 		// Keep requesting until we approach the limit
-		for i := 0; i < 7; i++ {
-			_, _ = ms.Request(ctx, msg)
+		for range 7 {
+			resp, err := ms.Request(ctx, msg)
+			require.NoError(t, err)
+			require.NotNil(t, resp)
 		}
 
 		// This request should fail as it would exceed maxPerAddress
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
-		if total+1_000_000 > params.MaxPerAddress {
+		if total+1_000_000 > k.GetParams(ctx).MaxPerAddress {
 			_, err = ms.Request(ctx, msg)
 			require.Error(t, err)
-			require.Contains(t, err.Error(), "max per address")
+			require.ErrorIs(t, err, types.ErrMaxPerAddress)
 		}
 	})
 
@@ -134,60 +120,42 @@ func TestMsgRequest(t *testing.T) {
 		require.NoError(t, k.SetParams(ctx, params))
 	})
 
-	// Test 6: Zero amount should fail
-	t.Run("zero amount", func(t *testing.T) {
-		newCreator := sample.AccAddress()
-		msg := &types.MsgRequest{
-			Creator: newCreator,
-			Amount:  0,
-		}
-		_, err := ms.Request(ctx, msg)
-		require.Error(t, err)
-	})
-
 	// Test 7: Amount below min per request
-	t.Run("below min per request", func(t *testing.T) {
+	t.Run("below min per request - fails", func(t *testing.T) {
 		newCreator := sample.AccAddress()
-		msg := &types.MsgRequest{
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: newCreator,
 			Amount:  types.DefaultMinPerRequest - 1,
-		}
-		_, err := ms.Request(ctx, msg)
+		})
 		require.ErrorIs(t, err, types.ErrMinPerRequest)
+		require.Nil(t, resp)
 	})
 
 	// Test 8: Invalid address
 	t.Run("invalid address", func(t *testing.T) {
-		msg := &types.MsgRequest{
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: "invalid",
 			Amount:  types.DefaultMinPerRequest,
-		}
-		_, err := ms.Request(ctx, msg)
+		})
+		require.Nil(t, resp)
 		require.Error(t, err)
 	})
 }
 
 func TestMsgRequestNewAddress(t *testing.T) {
-	k, ctx := keepertest.FaucetKeeper(t)
-	ms := keeper.NewMsgServerImpl(k)
-
-	// Setup: ensure params are set
-	params := types.DefaultParams()
-	params.Running = true
-	require.NoError(t, k.SetParams(ctx, params))
+	k, ms, ctx := setupMsgServer(t)
+	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 
 	// Multiple different addresses
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		creator := sample.AccAddress()
-		msg := &types.MsgRequest{
+		resp, err := ms.Request(ctx, &types.MsgRequest{
 			Creator: creator,
 			Amount:  types.DefaultMinPerRequest,
-		}
-		resp, err := ms.Request(ctx, msg)
+		})
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 
-		// Each address should have its own total
 		total := k.GetAddressTotal(ctx, mustAccAddr(creator))
 		require.Equal(t, types.DefaultMinPerRequest, total)
 	}

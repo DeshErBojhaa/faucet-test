@@ -13,9 +13,8 @@ func TestMsgUpdateParams(t *testing.T) {
 	k, ms, ctx := setupMsgServer(t)
 	params := types.DefaultParams()
 	require.NoError(t, k.SetParams(ctx, params))
-	wctx := sdk.UnwrapSDKContext(ctx)
+	goCtx := sdk.UnwrapSDKContext(ctx)
 
-	// default params
 	testCases := []struct {
 		name      string
 		input     *types.MsgUpdateParams
@@ -40,7 +39,7 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr: false,
 		},
 		{
-			name: "all good",
+			name: "params Ok",
 			input: &types.MsgUpdateParams{
 				Authority: k.GetAuthority(),
 				Params:    params,
@@ -51,7 +50,7 @@ func TestMsgUpdateParams(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := ms.UpdateParams(wctx, tc.input)
+			_, err := ms.UpdateParams(goCtx, tc.input)
 
 			if tc.expErr {
 				require.Error(t, err)

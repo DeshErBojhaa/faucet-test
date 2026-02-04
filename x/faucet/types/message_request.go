@@ -16,12 +16,13 @@ func NewMsgRequest(creator string, amount uint64) *MsgRequest {
 }
 
 func (msg *MsgRequest) ValidateBasic() error {
-	_, err := sdk.AccAddressFromBech32(msg.Creator)
-	if err != nil {
+	if _, err := sdk.AccAddressFromBech32(msg.Creator); err != nil {
 		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid creator address (%s)", err)
 	}
-	if msg.Amount == 0 {
-		return errorsmod.Wrap(ErrInvalidAmount, "amount must be positive")
+
+	if msg.Amount < DefaultMinPerRequest {
+		return errorsmod.Wrapf(ErrMinPerRequest, "requested %d, min per request %d", msg.Amount, DefaultMinPerRequest)
 	}
+
 	return nil
 }
