@@ -97,11 +97,17 @@ protoVer=0.15.1
 protoImageName=ghcr.io/cosmos/proto-builder:$(protoVer)
 protoImage=$(DOCKER) run --rm -v $(CURDIR):/workspace --workdir /workspace $(protoImageName)
 
-proto-gen:
+proto-tools:
+	@echo "Installing protobuf tools..."
+	@mkdir -p bin
+	@GOBIN=$(CURDIR)/bin go install github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway@latest
+	@GOBIN=$(CURDIR)/bin go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2@latest
+
+proto-gen: proto-tools
 	@echo "Generating protobuf files..."
 	@ignite generate proto-go --yes
 
-.PHONY: proto-gen
+.PHONY: proto-tools proto-gen
 
 #################
 ###  Linting  ###
