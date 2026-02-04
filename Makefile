@@ -1,6 +1,9 @@
 BRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 COMMIT := $(shell git log -1 --format='%H')
 APPNAME := testchain
+BUILDDIR ?= $(CURDIR)/build
+
+export GO111MODULE = on
 
 # don't override user values
 ifeq (,$(VERSION))
@@ -11,13 +14,30 @@ ifeq (,$(VERSION))
   endif
 endif
 
+#################
+###  Build    ###
+#################
+
+build_tags = netgo
+build_tags += $(BUILD_TAGS)
+build_tags := $(strip $(build_tags))
+
+whitespace :=
+whitespace += $(whitespace)
+comma := ,
+build_tags_comma_sep := $(subst $(whitespace),$(comma),$(build_tags))
+
 # Update the ldflags with the app, client & server names
 ldflags = -X github.com/cosmos/cosmos-sdk/version.Name=$(APPNAME) \
 	-X github.com/cosmos/cosmos-sdk/version.AppName=$(APPNAME)d \
 	-X github.com/cosmos/cosmos-sdk/version.Version=$(VERSION) \
-	-X github.com/cosmos/cosmos-sdk/version.Commit=$(COMMIT)
+	-X github.com/cosmos/cosmos-sdk/version.Commit=$(COMMIT) \
+	-X "github.com/cosmos/cosmos-sdk/version.BuildTags=$(build_tags_comma_sep)"
 
-BUILD_FLAGS := -ldflags '$(ldflags)'
+ldflags += $(LDFLAGS)
+ldflags := $(strip $(ldflags))
+
+BUILD_FLAGS := -tags "$(build_tags)" -ldflags '$(ldflags)' -trimpath
 
 ##############
 ###  Test  ###
@@ -49,15 +69,24 @@ test: govet govulncheck test-unit
 ###  Install  ###
 #################
 
-all: install
+all: build
 
-install:
+BUILD_TARGETS := build install
+
+build: BUILD_ARGS=-o $(BUILDDIR)/
+
+$(BUILD_TARGETS): go.sum $(BUILDDIR)/
+	@echo "--> $@ $(APPNAME)d"
+	@go $@ -mod=readonly $(BUILD_FLAGS) $(BUILD_ARGS) ./cmd/$(APPNAME)d
+
+$(BUILDDIR)/:
+	@mkdir -p $(BUILDDIR)/
+
+go.sum: go.mod
 	@echo "--> ensure dependencies have not been modified"
 	@go mod verify
-	@echo "--> installing $(APPNAME)d"
-	@go install $(BUILD_FLAGS) -mod=readonly ./cmd/$(APPNAME)d
 
-.PHONY: all install
+.PHONY: all build install
 
 ##################
 ###  Protobuf  ###
