@@ -6,7 +6,6 @@ import (
 	sdkerrors "cosmossdk.io/errors"
 )
 
-// x/faucet module sentinel errors
 var (
 	ErrInvalidSigner     = sdkerrors.Register(ModuleName, 1100, "expected gov account as only signer for proposal message")
 	ErrFaucetNotRunning  = sdkerrors.Register(ModuleName, 1101, "faucet is not running")
