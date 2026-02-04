@@ -170,4 +170,7 @@ test-sim-all:
 	@make test-sim-import-export
 	@make test-sim-invariants
 
-.PHONY: test-sim-nondeterminism test-sim-bench test-sim-import-export test-sim-invariants test-sim-all
+e2e-faucet:
+	@./contrib/faucet-e2e.sh
+
+.PHONY: test-sim-nondeterminism test-sim-bench test-sim-import-export test-sim-invariants test-sim-all e2e-faucet

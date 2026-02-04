@@ -71,7 +71,7 @@ run_tx() {
     --gas auto \
     --gas-adjustment 1.3 \
     --fees 2000stake \
-    --broadcast-mode block \
+    --broadcast-mode sync \
     --output json
 }
 
@@ -104,7 +104,7 @@ FAUCET_ADDR=""
 for _ in $(seq 1 10); do
   faucet_json="$(testchaind query auth module-account faucet --node "$NODE" -o json 2>/dev/null || true)"
   if [[ -n "$faucet_json" ]]; then
-    FAUCET_ADDR="$(printf "%s" "$faucet_json" | json_get '.account.value.address // empty' 2>/dev/null || true)"
+    FAUCET_ADDR="$(printf "%s" "$faucet_json" | json_get '.account.base_account.address // .account.value.address // empty' 2>/dev/null || true)"
     if [[ -n "$FAUCET_ADDR" ]]; then
       break
     fi
@@ -116,35 +116,41 @@ if [[ -z "$FAUCET_ADDR" ]]; then
   tail -n 50 "$IGNITE_LOG" || true
   exit 1
 fi
-echo "***** FAUCET_ADDR: $FAUCET_ADDR"
-expect_success "fund faucet module" bank send alice "$FAUCET_ADDR" 20000000stake --keyring-backend test --chain-id "$CHAIN_ID" --node "$NODE"
+expect_success "fund faucet module" bank send alice "$FAUCET_ADDR" 20000000stake
 
 log "Creating three accounts..."
-for name in faucet1 faucet2 faucet3; do
+for name in user1 user2 user3; do
   if ! testchaind keys show "$name" --keyring-backend test >/dev/null 2>&1; then
-    testchaind keys add "$name" --keyring-backend test >/dev/null
+    testchaind keys add "$name" --keyring-backend test >/dev/null 2>&1
   fi
 done
 
 log "Funding accounts for fees..."
-for name in faucet1 faucet2 faucet3; do
+for name in user1 user2 user3; do
   addr="$(testchaind keys show "$name" -a --keyring-backend test)"
   expect_success "fund $name" bank send alice "$addr" 2000000stake
+  sleep 2
 done
 
 log "Running faucet success cases..."
-expect_success "request 600000 (faucet1)" faucet request 600000 --from faucet1
-expect_success "request 700000 (faucet1)" faucet request 700000 --from faucet1
-expect_success "request 1000000 (faucet2)" faucet request 1000000 --from faucet2
+expect_success "request 600000 (user1)" faucet request 600000 --from user1
+sleep 2
+expect_success "request 700000 (user1)" faucet request 700000 --from user1
+sleep 2
+expect_success "request 1000000 (user2)" faucet request 1000000 --from user2
+sleep 2
 
 log "Running faucet failure cases..."
-expect_failure "below min per request" faucet request 100000 --from faucet1
-expect_failure "above max per request" faucet request 2000000 --from faucet2
+expect_failure "below min per request" faucet request 100000 --from user1
+sleep 2
+expect_failure "above max per request" faucet request 2000000 --from user2
+sleep 1
 
-log "Querying faucet requests for faucet1..."
+log "Querying faucet requests for user1..."
 testchaind query faucet by-address \
-  "$(testchaind keys show faucet1 -a --keyring-backend test)" \
+  "$(testchaind keys show user1 -a --keyring-backend test)" \
   --node "$NODE" \
-  -o json | json_get '"[faucet-e2e] faucet1 requests recorded: \(.requests | length), total: \(.total // \"0\")"'
+  -o json | json_get '. as $root | ($root.requests | length) as $count | ($root.total // "0") as $total | "[faucet-e2e] user1 requests recorded: \($count), total: \($total)"'
 
-log "Faucet e2e test completed successfully."
+log "Faucet e2e test completed successfully. 🥳🥳"
+log "🎉🎉🎉🎉"
