@@ -1,6 +1,7 @@
 package keeper
 
 import (
+	"context"
 	"fmt"
 
 	"cosmossdk.io/core/store"
@@ -52,6 +53,11 @@ func NewKeeper(
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() string {
 	return k.authority
+}
+
+// BondDenom returns the staking bond denomination.
+func (k Keeper) BondDenom(ctx context.Context) (string, error) {
+	return k.stakingKeeper.BondDenom(ctx)
 }
 
 // Logger returns a module-specific logger.

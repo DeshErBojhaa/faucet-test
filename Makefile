@@ -136,3 +136,32 @@ govulncheck:
 	@govulncheck ./...
 
 .PHONY: govet govulncheck
+
+###################
+#### Simulation ###
+###################
+
+test-sim-nondeterminism:
+	@echo Running simulation tests with non-determinism...
+	@go test -mod=readonly ./app -run TestAppStateDeterminism -Enabled=true -NumBlocks=100 -BlockSize=100 -Commit=true -Seed=20 -Period=5 -v -timeout 1h
+
+test-sim-bench:
+	@echo Running simulation tests with benchmarking...
+	@go test -mod=readonly ./app -run BenchmarkSimulation -Enabled=true -NumBlocks=100 -BlockSize=100 -Commit=true -Seed=20 -Period=5 -v -timeout 1h
+
+test-sim-import-export:
+	@echo Running simulation tests with import/export...
+	@go test -mod=readonly ./app -run TestAppImportExport -Enabled=true -NumBlocks=100 -BlockSize=100 -Commit=true -Seed=20 -Period=5 -v -timeout 1h
+
+test-sim-invariants:
+	@echo Running simulation tests with invariants...
+	@go test -mod=readonly ./app -run BenchmarkInvariants -Enabled=true -NumBlocks=100 -BlockSize=100 -Commit=true -Seed=20 -Period=5 -v -timeout 1h
+
+test-sim-all:
+	@echo Running all simulation tests...
+	@make test-sim-nondeterminism
+	@make test-sim-bench
+	@make test-sim-import-export
+	@make test-sim-invariants
+
+.PHONY: test-sim-nondeterminism test-sim-bench test-sim-import-export test-sim-invariants test-sim-all

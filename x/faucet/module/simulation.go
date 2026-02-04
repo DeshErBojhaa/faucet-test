@@ -6,11 +6,13 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 	simtypes "github.com/cosmos/cosmos-sdk/types/simulation"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/cosmos/cosmos-sdk/x/simulation"
 
 	"testchain/testutil/sample"
 	faucetsimulation "testchain/x/faucet/simulation"
-	"testchain/x/faucet/types"
+	faucettypes "testchain/x/faucet/types"
 )
 
 // avoid unused import issue
@@ -36,11 +38,11 @@ func (AppModule) GenerateGenesisState(simState *module.SimulationState) {
 	for i, acc := range simState.Accounts {
 		accs[i] = acc.Address.String()
 	}
-	faucetGenesis := types.GenesisState{
-		Params: types.DefaultParams(),
+	faucetGenesis := faucettypes.GenesisState{
+		Params: faucettypes.DefaultParams(),
 		// this line is used by starport scaffolding # simapp/module/genesisState
 	}
-	simState.GenState[types.ModuleName] = simState.Cdc.MustMarshalJSON(&faucetGenesis)
+	simState.GenState[faucettypes.ModuleName] = simState.Cdc.MustMarshalJSON(&faucetGenesis)
 }
 
 // RegisterStoreDecoder registers a decoder.
@@ -58,7 +60,7 @@ func (am AppModule) WeightedOperations(simState module.SimulationState) []simtyp
 	)
 	operations = append(operations, simulation.NewWeightedOperation(
 		weightMsgRequest,
-		faucetsimulation.SimulateMsgRequest(am.accountKeeper, am.bankKeeper, am.keeper),
+		faucetsimulation.SimulateMsgRequest(simState.TxConfig, am.accountKeeper, am.bankKeeper, am.keeper),
 	))
 
 	// this line is used by starport scaffolding # simapp/module/operation
@@ -73,8 +75,10 @@ func (am AppModule) ProposalMsgs(simState module.SimulationState) []simtypes.Wei
 			opWeightMsgRequest,
 			defaultWeightMsgRequest,
 			func(r *rand.Rand, ctx sdk.Context, accs []simtypes.Account) sdk.Msg {
-				faucetsimulation.SimulateMsgRequest(am.accountKeeper, am.bankKeeper, am.keeper)
-				return nil
+				return &faucettypes.MsgUpdateParams{
+					Authority: authtypes.NewModuleAddress(govtypes.ModuleName).String(),
+					Params:    faucettypes.DefaultParams(),
+				}
 			},
 		),
 		// this line is used by starport scaffolding # simapp/module/OpMsg
